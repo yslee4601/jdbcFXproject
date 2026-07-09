@@ -1,0 +1,227 @@
+erDiagram
+    %% ============ 공통/기준정보 (Shared Kernel) ============
+    CUSTOMER ||--o{ CUSTOMER_CONTACT          : "연락처"
+    CUSTOMER ||--o{ ACCOUNT                    : "원화계좌"
+    CUSTOMER ||--o{ FX_RATE_ALERT              : "환율알림"
+    CUSTOMER ||--o{ FX_EXCHANGE_ORDER          : "환전신청"
+    CUSTOMER ||--o{ FX_REMITTANCE_BENEFICIARY  : "수취인등록"
+    CUSTOMER ||--o{ FX_REMITTANCE              : "해외송금"
+    CUSTOMER ||--o{ FX_INCOMING_REMITTANCE     : "받을송금"
+    CUSTOMER ||--o{ FX_ACCOUNT                 : "외화계좌"
+    CUSTOMER ||--o{ FX_TRADE                   : "외화매매"
+
+    CURRENCY ||--o{ FX_EXCHANGE_RATE  : "통화"
+    CURRENCY ||--o{ FX_RATE_ALERT     : "통화"
+    CURRENCY ||--o{ FX_EXCHANGE_ORDER : "통화"
+    CURRENCY ||--o{ FX_REMITTANCE     : "통화"
+    CURRENCY ||--o{ FX_ACCOUNT        : "통화"
+    CURRENCY ||--o{ FX_TRADE          : "통화"
+    COUNTRY  ||--o{ FX_REMITTANCE_BENEFICIARY : "국가"
+    BANK     ||--o{ FX_REMITTANCE_BENEFICIARY : "수취은행"
+    BRANCH   ||--o{ FX_EXCHANGE_ORDER : "수령영업점"
+
+    %% ============ 환율 도메인 ============
+    FX_RATE_ANNOUNCEMENT ||--o{ FX_EXCHANGE_RATE     : "회차별고시"
+    FX_RATE_ALERT        ||--o{ FX_RATE_ALERT_HISTORY : "발송이력"
+    FX_RATE_ANNOUNCEMENT ||--o{ FX_RATE_ALERT_HISTORY : "트리거회차"
+
+    %% ============ 환전 도메인 ============
+    ACCOUNT ||--o{ FX_EXCHANGE_ORDER : "출금계좌"
+    FX_EXCHANGE_ORDER ||--o{ FX_EXCHANGE_ORDER_STATUS_HISTORY : "상태이력"
+
+    %% ============ 송금 도메인 ============
+    FX_REMITTANCE_BENEFICIARY ||--o{ FX_REMITTANCE : "수취인"
+    ACCOUNT ||--o{ FX_REMITTANCE : "출금계좌"
+    FX_REMITTANCE ||--o{ FX_REMITTANCE_STATUS_HISTORY : "상태이력"
+    FX_ACCOUNT ||--o{ FX_INCOMING_REMITTANCE : "입금외화계좌"
+
+    %% ============ 외화예금 도메인 ============
+    FX_DEPOSIT_PRODUCT ||--o{ FX_ACCOUNT : "상품"
+    FX_ACCOUNT ||--o{ FX_ACCOUNT_TRANSACTION : "거래원장"
+    FX_ACCOUNT ||--o{ FX_TRADE : "매매대상"
+    ACCOUNT    ||--o{ FX_TRADE : "원화계좌"
+
+    %% ================= 엔티티 정의 =================
+    CUSTOMER {
+        number   customer_id     PK
+        varchar2 name
+        varchar2 resident_no_enc "주민번호(암호화)"
+        varchar2 login_id        UK
+        varchar2 status_code
+        date     created_at
+    }
+    CUSTOMER_CONTACT {
+        number   contact_id    PK
+        number   customer_id   FK
+        varchar2 contact_type  "MOBILE/EMAIL"
+        varchar2 contact_value
+        char     sms_yn
+    }
+    ACCOUNT {
+        number   account_id  PK
+        number   customer_id FK
+        varchar2 account_no  UK
+        number   balance     "원화잔액(스냅샷)"
+        varchar2 status_code
+    }
+    CURRENCY {
+        varchar2 currency_code PK "USD/JPY/EUR"
+        varchar2 currency_name
+        number   unit          "환산단위(JPY=100)"
+    }
+    COUNTRY {
+        varchar2 country_code PK
+        varchar2 country_name
+    }
+    BANK {
+        varchar2 bank_code  PK
+        varchar2 bank_name
+        varchar2 swift_code
+    }
+    BRANCH {
+        varchar2 branch_code PK
+        varchar2 branch_name
+    }
+    FX_RATE_ANNOUNCEMENT {
+        number   announce_id   PK
+        date     announce_date
+        number   round_no      "고시회차"
+        varchar2 announce_time
+    }
+    FX_EXCHANGE_RATE {
+        number   rate_id      PK
+        number   announce_id  FK
+        varchar2 currency_code FK
+        number   base_rate    "매매기준율"
+        number   cash_buy     "현찰사실때"
+        number   cash_sell    "현찰파실때"
+        number   send_rate    "송금보낼때"
+        number   receive_rate "송금받을때"
+    }
+    FX_RATE_ALERT {
+        number   alert_id     PK
+        number   customer_id  FK
+        varchar2 currency_code FK
+        varchar2 rate_type    "기준율/현찰..."
+        number   target_rate
+        varchar2 direction    "이상/이하"
+        char     active_yn
+    }
+    FX_RATE_ALERT_HISTORY {
+        number   history_id  PK
+        number   alert_id    FK
+        number   announce_id FK
+        number   sent_rate
+        date     sent_at
+        varchar2 result_code
+    }
+    FX_EXCHANGE_ORDER {
+        number   order_id            PK
+        number   customer_id         FK
+        varchar2 currency_code       FK
+        number   withdrawal_account_id FK "원화 출금계좌"
+        varchar2 receive_branch_code FK  "수령영업점"
+        number   fx_amount           "외화금액"
+        number   applied_rate        "적용(우대)환율"
+        number   krw_amount          "원화출금액"
+        varchar2 receive_method_code "영업점/공항/외화계좌"
+        date     receive_date
+        varchar2 status_code
+        date     requested_at
+    }
+    FX_EXCHANGE_ORDER_STATUS_HISTORY {
+        number   history_id PK
+        number   order_id   FK
+        varchar2 status_code "신청/입금완료/환전완료/수령완료/취소"
+        date     changed_at
+        varchar2 memo
+    }
+    FX_REMITTANCE_BENEFICIARY {
+        number   beneficiary_id PK
+        number   customer_id    FK
+        varchar2 country_code   FK
+        varchar2 bank_code      FK
+        varchar2 beneficiary_name
+        varchar2 account_no
+        varchar2 swift_code
+        varchar2 address
+    }
+    FX_REMITTANCE {
+        number   remittance_id       PK
+        number   customer_id         FK
+        number   beneficiary_id      FK
+        varchar2 currency_code       FK
+        number   withdrawal_account_id FK "원화 출금계좌"
+        number   fx_amount
+        number   applied_rate
+        number   krw_amount
+        number   send_fee            "송금수수료"
+        number   cable_charge        "전신료"
+        varchar2 purpose_code        "송금목적"
+        varchar2 status_code
+        date     requested_at
+    }
+    FX_REMITTANCE_STATUS_HISTORY {
+        number   history_id    PK
+        number   remittance_id FK
+        varchar2 status_code
+        date     changed_at
+    }
+    FX_INCOMING_REMITTANCE {
+        number   incoming_id   PK
+        number   customer_id   FK
+        number   fx_account_id FK "입금 외화계좌"
+        varchar2 currency_code
+        number   fx_amount
+        varchar2 sender_name
+        varchar2 sender_bank
+        varchar2 status_code
+        date     received_at
+    }
+    FX_DEPOSIT_PRODUCT {
+        number   product_id   PK
+        varchar2 product_name
+        varchar2 product_type "보통/정기/적립"
+        varchar2 currency_code "취급통화"
+        number   base_rate    "기본이율"
+    }
+    FX_ACCOUNT {
+        number   fx_account_id PK
+        number   customer_id   FK
+        number   product_id    FK
+        varchar2 currency_code FK
+        varchar2 account_no    UK
+        number   balance       "외화잔액(스냅샷)"
+        varchar2 status_code
+        date     opened_at
+        date     maturity_date
+    }
+    FX_ACCOUNT_TRANSACTION {
+        number   tx_id         PK
+        number   fx_account_id FK
+        varchar2 tx_type_code  "입금/출금/이자/매입/매도/해지"
+        number   fx_amount
+        number   balance_after "거래후 외화잔액"
+        number   applied_rate  "환율(매매시)"
+        number   krw_amount    "원화환산(매매시)"
+        varchar2 ref_type      "연결유형(ORDER/TRADE/REMIT)"
+        number   ref_id        "연결ID(논리참조)"
+        date     tx_at
+        varchar2 description
+    }
+    FX_TRADE {
+        number   trade_id      PK
+        number   customer_id   FK
+        number   fx_account_id FK "외화계좌"
+        number   krw_account_id FK "원화계좌"
+        varchar2 currency_code FK
+        varchar2 trade_type    "매입/매도"
+        varchar2 rate_type     "현재/지정"
+        number   fx_amount
+        number   applied_rate
+        number   krw_amount
+        char     reservation_yn "예약여부"
+        number   target_rate    "지정환율(예약시)"
+        varchar2 status_code
+        date     traded_at
+    }

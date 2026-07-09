@@ -1,0 +1,95 @@
+C:\shinhan7Work\library\ 폴더에 있는 jar 파일들:
+
+- json-20260522.jar
+- lombok.jar
+- ojdbc6_g.jar
+
+---
+프로젝트명:
+외환 미니뱅킹 도메인 분석 및 ERD 설계
+
+범위:
+신한은행 전체메뉴 중 금융상품 > 외환 영역
+
+핵심 기능:
+1. 환율 조회
+2. 환율 알림
+3. 인터넷 환전 신청
+4. 환전 신청내역 조회
+5. 해외송금 신청
+6. 외화송금내역 조회
+7. 외화예금 조회
+8. 외화예금 거래명세
+9. 외화 매입/매도
+10. 외화예금 해지
+
+핵심 ERD:
+고객, 계좌, 외화계좌, 통화, 환율, 환전신청, 해외송금, 수취인, 영업점, 거래내역
+
+---
+테이블 후보 예시:
+공통
+- CUSTOMER
+- ACCOUNT
+- CURRENCY
+- COUNTRY
+- BANK
+- BRANCH
+- CODE_DETAIL
+
+환율
+- EXCHANGE_RATE
+- EXCHANGE_RATE_DETAIL
+- FX_RATE_ALERT
+- FX_RATE_NOTIFICATION_HISTORY
+
+환전
+- FX_EXCHANGE_ORDER
+- FX_EXCHANGE_ORDER_STATUS_HISTORY
+
+송금
+- FX_REMITTANCE
+- FX_REMITTANCE_BENEFICIARY
+- FX_REMITTANCE_STATUS_HISTORY
+- FX_REMITTANCE_LIMIT
+
+외화예금
+- FX_ACCOUNT
+- FX_ACCOUNT_TRANSACTION
+- FX_DEPOSIT_TRADE
+- FX_DEPOSIT_PRODUCT
+- FX_AUTO_TRANSFER
+
+---
+외환 > 환율 도메인 예시:
+
+[기준정보]
+CURRENCY
+FX_RATE_TYPE
+
+[환율고시]
+FX_RATE_ANNOUNCEMENT
+FX_EXCHANGE_RATE
+FX_MULTICARD_RATE
+FX_TRAVELER_CHECK_RATE
+FX_CROSS_RATE
+
+[환율알림/구독]
+CUSTOMER
+CUSTOMER_CONTACT
+TERMS
+CUSTOMER_TERMS_AGREEMENT
+FX_NOTIFICATION_SUBSCRIPTION
+FX_RATE_ALERT_CONDITION
+FX_DAILY_RATE_EMAIL_CONFIG
+FX_NOTIFICATION_DELIVERY_HISTORY
+SECURITY_AUTH_REQUEST
+
+[환율전망자료]
+FX_OUTLOOK_CATEGORY
+FX_OUTLOOK_REPORT
+FX_OUTLOOK_FILE
+
+[환가료율]
+FX_FEE_RATE_TERM
+FX_EXCHANGE_FEE_RATE
